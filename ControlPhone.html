@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050806">
+<title>ControlPhone — Device Diagnostics</title>
+<style>
+:root{--bg:#050806;--panel:#0b120d;--line:#203c29;--green:#43ff79;--red:#ff4545;--muted:#91a99a;--white:#eaffef}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17351e 0,#050806 55%);color:var(--white);font:14px/1.5 Inter,system-ui,Arial,sans-serif}
+header{border-bottom:1px solid var(--line);background:#050806dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.top{max-width:1100px;margin:auto;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:22px;font-weight:900;letter-spacing:.3px}.brand span{color:var(--green)}.live{font-size:10px;color:var(--green);border:1px solid #28643a;border-radius:30px;padding:5px 9px;letter-spacing:1px}
+main{max-width:1100px;margin:auto;padding:24px 18px 50px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin:10px 0 22px}
+.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:7px 0}p{color:var(--muted);margin:6px 0}
+button{border:0;border-radius:10px;padding:12px 17px;background:var(--green);color:#041008;font-weight:900;cursor:pointer}
+button.secondary{background:#14251a;color:var(--white);border:1px solid var(--line)}button.danger{background:#351314;color:#ff8888;border:1px solid #7b2929}
+button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:13px}
+.card{background:linear-gradient(145deg,#0d1710,#080d09);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0;box-shadow:0 12px 35px #0003}
+.span4{grid-column:span 4}.span6{grid-column:span 6}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.card h2{font-size:14px;margin:0}.icon{color:var(--green);font-size:18px}
+.pill{font-size:10px;border:1px solid #285337;color:var(--green);padding:3px 7px;border-radius:20px;white-space:nowrap}.pill.red{color:#ff7777;border-color:#743333}
+.big{font-size:25px;font-weight:850;letter-spacing:-.5px}.small{font-size:11px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #17271c}.kv span:first-child{color:var(--muted)}.kv b{text-align:right;overflow-wrap:anywhere}
+.bar{height:8px;background:#1a2a1e;border-radius:20px;overflow:hidden;margin:9px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#d4ff55);border-radius:20px;transition:width .3s}
+.notice{padding:11px 12px;background:#111b13;border-left:3px solid var(--green);border-radius:7px;color:#c8dfce;font-size:12px;margin-top:10px}
+.notice.warn{background:#211414;border-color:var(--red);color:#ffc1c1}
+.log{height:150px;overflow:auto;background:#030704;border:1px solid #1b3322;border-radius:9px;padding:10px;font:11px/1.8 ui-monospace,monospace;color:#8fffa9}
+.log div:before{content:"› ";color:var(--green)}.log .alert{color:#ff7777}.log .alert:before{color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.result{font-size:12px;color:var(--muted);margin-top:8px;min-height:18px}
+footer{text-align:center;color:#55705d;font-size:11px;margin-top:25px}
+@media(max-width:760px){.span4,.span6,.span8{grid-column:span 12}.top{padding:13px 15px}main{padding:18px 13px 35px}.hero{align-items:start}}
+
+/* Channel notification */
+.channel-toast{position:fixed;right:18px;bottom:18px;z-index:20;width:min(370px,calc(100vw - 28px));display:flex;gap:12px;align-items:flex-start;padding:14px;background:#0c1710;border:1px solid #347849;border-radius:14px;box-shadow:0 14px 45px #000b,0 0 22px #39ff7522;transform:translateY(24px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.channel-toast.show{transform:translateY(0);opacity:1;pointer-events:auto}
+.toast-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;background:#12351e;border:1px solid #28643a;border-radius:11px;color:#43ff79;font-size:19px}
+.toast-copy{flex:1;min-width:0}.toast-title{font-weight:850;color:#eaffef;font-size:13px;margin:1px 0 4px}.toast-message{font-size:12px;line-height:1.5;color:#b6cdbb}
+.toast-actions{display:flex;gap:8px;align-items:center;margin-top:10px}.toast-link{display:inline-block;text-decoration:none;background:#43ff79;color:#041008;font-weight:850;font-size:11px;padding:8px 11px;border-radius:7px}
+.toast-close{border:0;background:transparent;color:#9bb4a1;font-size:18px;padding:0 3px;cursor:pointer;line-height:1}
+@media(max-width:520px){.channel-toast{right:14px;bottom:14px}}
+
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">Control<span>Phone</span></div><div class="live">● DEVICE CENTER</div></div></header>
+<main>
+<section class="hero">
+ <div><div class="eyebrow">SMART DEVICE DIAGNOSTICS</div><h1>Device Health<br><span style="color:var(--green)">Dashboard</span></h1><p>Periksa informasi perangkat, baterai, performa, dan dukungan sistem.</p></div>
+ <button id="scanBtn">▶ START FULL SCAN</button>
+</section>
+<div class="grid">
+ <section class="card span4">
+  <div class="cardhead"><h2>▣ DEVICE INFORMATION</h2><span class="pill">BROWSER DATA</span></div>
+  <div class="big" id="deviceName">Mendeteksi…</div><p id="platform">Mengambil informasi perangkat</p>
+  <div class="kv"><span>Platform</span><b id="os">—</b></div>
+  <div class="kv"><span>Browser</span><b id="browser">—</b></div>
+  <div class="kv"><span>Resolusi layar</span><b id="screen">—</b></div>
+  <div class="kv"><span>Logical CPU cores</span><b id="cores">—</b></div>
+  <div class="kv"><span>Device memory</span><b id="memory">—</b></div>
+ </section>
+ <section class="card span4">
+  <div class="cardhead"><h2>▰ BATTERY STATUS</h2><span class="pill" id="batteryTag">CHECKING</span></div>
+  <div class="big" id="batteryLevel">—</div><p id="batteryState">Memeriksa dukungan browser…</p>
+  <div class="bar"><i id="batteryBar"></i></div>
+  <div class="kv"><span>Charging</span><b id="charging">—</b></div>
+  <div class="kv"><span>Estimasi isi penuh</span><b id="chargeTime">—</b></div>
+  <div class="kv"><span>Estimasi habis</span><b id="dischargeTime">—</b></div>
+  <div class="notice warn">Kesehatan baterai (kapasitas maksimum / battery health) tidak dibuka oleh browser web. Periksa melalui pengaturan sistem perangkat.</div>
+ </section>
+ <section class="card span4">
+  <div class="cardhead"><h2>♡ DEVICE HEALTH</h2><span class="pill">BASIC CHECK</span></div>
+  <div class="big" id="healthStatus">Belum diperiksa</div><p>Diagnostik kemampuan browser dan status halaman.</p>
+  <div class="kv"><span>Secure context</span><b id="secure">—</b></div>
+  <div class="kv"><span>Online status</span><b id="online">—</b></div>
+  <div class="kv"><span>Cookies</span><b id="cookies">—</b></div>
+  <div class="kv"><span>Storage estimate</span><b id="storage">—</b></div>
+  <div class="notice">Ini bukan pemeriksaan komponen fisik, suhu, sensor, atau kondisi motherboard.</div>
+ </section>
+ <section class="card span6">
+  <div class="cardhead"><h2>⌁ SECURITY CHECK</h2><span class="pill">WEB PAGE ONLY</span></div>
+  <div class="big" id="virusStatus">Belum dipindai</div><p id="virusDesc">Pemeriksaan terbatas pada keamanan konteks browser dan halaman ini.</p>
+  <div class="kv"><span>HTTPS connection</span><b id="https">—</b></div>
+  <div class="kv"><span>Permission status</span><b id="permissions">—</b></div>
+  <div class="notice warn">Website tidak dapat memindai seluruh penyimpanan, aplikasi terpasang, atau mendeteksi semua malware. Tidak ada file yang dibaca atau diunggah.</div>
+ </section>
+ <section class="card span6">
+  <div class="cardhead"><h2>⚙ CHIPSET & PERFORMANCE</h2><span class="pill">AVAILABLE DATA</span></div>
+  <div class="big" id="chipset">Tidak tersedia</div><p id="chipDesc">Browser tidak memberikan nama chipset secara langsung.</p>
+  <div class="kv"><span>CPU threads (logical cores)</span><b id="cpu2">—</b></div>
+  <div class="kv"><span>Memory hint</span><b id="mem2">—</b></div>
+  <div class="kv"><span>Performance test</span><b id="benchmark">Belum dijalankan</b></div>
+  <div class="actions"><button class="secondary" id="benchBtn">RUN QUICK BENCHMARK</button></div>
+  <div class="notice">Benchmark ini tes JavaScript ringan buatan ControlPhone, bukan aplikasi atau skor resmi AnTuTu. Hasil dipengaruhi browser dan kondisi perangkat.</div>
+ </section>
+ <section class="card span6">
+  <div class="cardhead"><h2>⬆ ANDROID / iOS UPDATE SUPPORT</h2><span class="pill">MODEL REQUIRED</span></div>
+  <div class="big" id="updateTitle">Perlu model perangkat</div><p id="updateText">Masukkan model lengkap untuk mencari kebijakan update resmi.</p>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="modelInput" placeholder="Contoh: Samsung Galaxy A55 5G" style="flex:1;min-width:190px;background:#050a06;border:1px solid #31533a;border-radius:8px;padding:11px;color:#eaffef"><button id="updateBtn">CHECK</button></div>
+  <div class="result" id="updateResult">ControlPhone tidak menebak versi OS maksimal atau tanggal akhir dukungan. Verifikasi berdasarkan model dan kebijakan produsen.</div>
+ </section>
+ <section class="card span6">
+  <div class="cardhead"><h2>▤ SCAN ACTIVITY</h2><span class="pill">LOCAL REPORT</span></div>
+  <div class="log" id="log" aria-live="polite"><div>ControlPhone ready.</div><div>Tekan START FULL SCAN untuk memulai pemeriksaan.</div></div>
+  <div class="actions"><button class="secondary" id="refreshBtn">REFRESH DEVICE DATA</button><button class="danger" id="clearBtn">CLEAR LOG</button></div>
+ </section>
+</div>
+<footer>ControlPhone · Informasi bergantung pada izin dan dukungan browser/perangkat. Data yang tidak tersedia ditandai apa adanya.</footer>
+</main>
+
+<div class="channel-toast" id="channelToast" role="status" aria-live="polite">
+ <div class="toast-icon">✉</div>
+ <div class="toast-copy">
+  <div class="toast-title">Pesan Baru · Khayzstur</div>
+  <div class="toast-message">Ikuti Saluran Khayzstur untuk Mendapatkan Info Update,Dan Pembuatan Website Lainnya</div>
+  <div class="toast-actions"><a class="toast-link" href="https://whatsapp.com/channel/0029Vb8s4kTLI8YPdjPVVM1y" target="_blank" rel="noopener noreferrer">IKUTI SALURAN</a></div>
+ </div>
+ <button class="toast-close" id="closeToast" aria-label="Tutup notifikasi">×</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function set(id,v){$(id).textContent=v}
+function addLog(msg,alert=false){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+' '+msg;if(alert)d.className='alert';$('log').appendChild(d);$('log').scrollTop=$('log').scrollHeight}
+function getBrowser(ua){if(/Edg\//.test(ua))return'Edge';if(/OPR\//.test(ua))return'Opera';if(/Chrome\//.test(ua))return'Chrome';if(/Firefox\//.test(ua))return'Firefox';if(/Safari\//.test(ua))return'Safari';return'Unknown'}
+function getOS(ua){if(/Android/i.test(ua))return'Android';if(/iPhone|iPad|iPod/i.test(ua))return'iOS / iPadOS';if(/Windows/i.test(ua))return'Windows';if(/Mac OS/i.test(ua))return'macOS';if(/Linux/i.test(ua))return'Linux';return'Unknown'}
+function deviceInfo(){
+ const ua=navigator.userAgent,os=getOS(ua);
+ set('deviceName',/Android/i.test(ua)?'Android device':/iPhone/i.test(ua)?'Apple iPhone':/iPad/i.test(ua)?'Apple iPad':os+' device');
+ set('platform',navigator.platform||'Platform disembunyikan browser');
+ set('os',os);set('browser',getBrowser(ua));set('screen',screen.width+' × '+screen.height+' @ '+(devicePixelRatio||1)+'x');
+ set('cores',navigator.hardwareConcurrency??'Tidak tersedia');set('memory',navigator.deviceMemory?navigator.deviceMemory+' GB (perkiraan)':'Tidak tersedia');
+ set('cpu2',navigator.hardwareConcurrency??'Tidak tersedia');set('mem2',navigator.deviceMemory?navigator.deviceMemory+' GB (perkiraan)':'Tidak tersedia');
+ set('chipset','Tidak tersedia');set('chipDesc','Nama chipset tidak diekspos oleh browser. Model perangkat dapat membantu pencarian spesifikasi resmi.');
+ set('secure',isSecureContext?'Ya':'Tidak');set('online',navigator.onLine?'Online':'Offline');set('cookies',navigator.cookieEnabled?'Aktif':'Nonaktif');
+ if(navigator.storage?.estimate){navigator.storage.estimate().then(x=>set('storage',x.quota?((x.usage||0)/1e6).toFixed(1)+' MB digunakan':'Tidak tersedia')).catch(()=>set('storage','Tidak tersedia'))}else set('storage','Tidak didukung');
+}
+async function batteryInfo(){
+ if(!navigator.getBattery){set('batteryLevel','Tidak didukung');set('batteryState','Browser ini tidak menyediakan Battery Status API.');set('batteryTag','UNAVAILABLE');return}
+ try{const b=await navigator.getBattery();function draw(){const pct=Math.round(b.level*100);set('batteryLevel',pct+'%');set('batteryState','Informasi baterai dari browser');set('batteryTag',b.charging?'CHARGING':'ON BATTERY');set('charging',b.charging?'Ya':'Tidak');set('chargeTime',Number.isFinite(b.chargingTime)?Math.round(b.chargingTime/60)+' menit':'Tidak tersedia');set('dischargeTime',Number.isFinite(b.dischargingTime)?Math.round(b.dischargingTime/60)+' menit':'Tidak tersedia');$('batteryBar').style.width=pct+'%'}draw();b.addEventListener('levelchange',draw);b.addEventListener('chargingchange',draw);b.addEventListener('chargingtimechange',draw);b.addEventListener('dischargingtimechange',draw)}catch(e){set('batteryLevel','Tidak tersedia');set('batteryState','Akses baterai ditolak atau tidak didukung')}
+}
+async function healthCheck(){
+ set('healthStatus','Pemeriksaan dasar selesai');set('https',location.protocol==='https:'?'HTTPS':'HTTP');set('permissions','Tidak meminta izin sensitif');set('secure',isSecureContext?'Aman':'Tidak aman');set('online',navigator.onLine?'Online':'Offline');set('cookies',navigator.cookieEnabled?'Aktif':'Nonaktif');
+}
+async function securityCheck(){
+ set('virusStatus','Pemeriksaan web selesai');set('virusDesc','Tidak ada pemindaian malware perangkat yang dapat dilakukan dari halaman web ini.');
+ if(location.protocol==='https:'){set('https','HTTPS aktif')}else{set('https','Bukan HTTPS')}
+ if(navigator.permissions?.query){try{const p=await navigator.permissions.query({name:'notifications'});set('permissions','Notifikasi: '+p.state)}catch{set('permissions','API izin terbatas')}}else set('permissions','Tidak tersedia');
+}
+async function fullScan(){
+ $('scanBtn').disabled=true;$('scanBtn').textContent='SCANNING…';addLog('Memulai pemeriksaan informasi perangkat...');
+ deviceInfo();addLog('Informasi browser dan layar diperbarui.');
+ await batteryInfo();addLog('Memeriksa status baterai yang tersedia.');
+ await healthCheck();addLog('Pemeriksaan kesehatan dasar selesai.');
+ await securityCheck();addLog('Pemeriksaan keamanan halaman selesai.');
+ addLog('Chipset dan battery health: tidak diekspos oleh browser.',true);
+ addLog('Pemindaian virus seluruh perangkat tidak tersedia melalui website.',true);
+ $('scanBtn').disabled=false;$('scanBtn').textContent='↻ SCAN AGAIN';
+}
+async function benchmark(){
+ $('benchBtn').disabled=true;set('benchmark','Sedang menguji…');addLog('Quick benchmark dimulai.');
+ const start=performance.now();let count=0;const duration=650;
+ while(performance.now()-start<duration){for(let i=0;i<1200;i++){Math.sqrt(i*i+Math.random());Math.sin(i)}count+=1200;await new Promise(r=>setTimeout(r,0))}
+ const elapsed=performance.now()-start;const score=Math.round(count/elapsed*10);
+ set('benchmark',score.toLocaleString('id-ID')+' CP points');addLog('Quick benchmark selesai: '+score+' CP points. Bukan skor AnTuTu.');
+ $('benchBtn').disabled=false;
+}
+function updateLookup(){
+ const model=$('modelInput').value.trim();if(!model){set('updateResult','Masukkan merek dan model lengkap terlebih dahulu.');return}
+ set('updateTitle','Perlu verifikasi resmi');set('updateText','Model: '+model);set('updateResult','Belum ada database kebijakan update terverifikasi di halaman ini. Cek situs dukungan resmi produsen untuk versi OS maksimum, masa update OS, dan security patch.');addLog('Permintaan cek dukungan update untuk: '+model);
+}
+$('scanBtn').addEventListener('click',fullScan);$('refreshBtn').addEventListener('click',()=>{deviceInfo();batteryInfo();healthCheck();addLog('Data perangkat diperbarui.')});$('benchBtn').addEventListener('click',benchmark);$('updateBtn').addEventListener('click',updateLookup);$('clearBtn').addEventListener('click',()=>{$('log').innerHTML='';addLog('Log dibersihkan.')});
+deviceInfo();batteryInfo();healthCheck();securityCheck();
+
+const channelToast=$('channelToast');
+const closeToast=$('closeToast');
+window.setTimeout(()=>channelToast.classList.add('show'),900);
+closeToast.addEventListener('click',()=>channelToast.classList.remove('show'));
+
+addEventListener('online',()=>{set('online','Online');addLog('Koneksi kembali online.')});addEventListener('offline',()=>{set('online','Offline');addLog('Koneksi offline.',true)});
+</script>
+</body>
+</html>
